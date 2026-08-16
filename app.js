@@ -8,12 +8,11 @@
 var API_URL = 'https://script.google.com/macros/s/AKfycbyn9T3pVrC-I_QbObizVSH_BH6ObSBJcbxEYhmUmH9SPNq3JHOGGZa3n8LseS85oWXk/exec';
 
 // ── State ────────────────────────────────────────────────────
-var cameraStream = null;
-var scanCanvas = null;
-var scanCanvasCtx = null;
+var html5QrCode = null;
 var scanning = false;
-var scanRetryCount = 0;
-var maxScanRetries = 50; // ~5 seconds at 100ms intervals
+var lastScannedToken = '';
+var lastScanTime = 0;
+var SAME_TOKEN_COOLDOWN_MS = 3000;
 
 // ── Screen Management ────────────────────────────────────────
 
@@ -34,112 +33,99 @@ function resetToWelcome() {
   showScreen('screen-welcome');
 }
 
-// ── Camera Scanning ───────────────────────────────────────────
+// ── Camera Scanning (html5-qrcode) ────────────────────────────
 
 function startCameraScan() {
   showScreen('screen-scan');
   document.getElementById('scan-loading').style.display = 'flex';
 
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+  if (typeof Html5Qrcode === 'undefined') {
     document.getElementById('scan-loading').style.display = 'none';
     showError(
-      'Camera Not Supported',
-      'Your browser does not support camera scanning. Please try the "Upload QR Image" option instead, or use a modern browser like Chrome or Safari.'
+      'Scanner Not Loaded',
+      'The QR scanner library failed to load. Please check your internet connection and refresh the page.'
     );
     return;
   }
 
-  navigator.mediaDevices
-    .getUserMedia({
-      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 1280 } }
-    })
-    .then(function(stream) {
-      cameraStream = stream;
-      var video = document.getElementById('camera-stream');
-      video.srcObject = stream;
-      video.setAttribute('playsinline', true);
-      video.play();
+  html5QrCode = new Html5Qrcode('qr-reader', { verbose: false });
 
-      video.addEventListener('loadedmetadata', function() {
-        document.getElementById('scan-loading').style.display = 'none';
-        startQRDetection();
-      });
+  var config = {
+    fps: 10,
+    qrbox: { width: 240, height: 240 },
+    aspectRatio: 1.0,
+    disableFlip: false
+  };
+
+  html5QrCode
+    .start(
+      { facingMode: 'environment' },
+      config,
+      onScanSuccess,
+      function(scanError) {
+        // Per-frame decode errors are normal — the library keeps trying
+      }
+    )
+    .then(function() {
+      document.getElementById('scan-loading').style.display = 'none';
+      scanning = true;
     })
     .catch(function(err) {
       document.getElementById('scan-loading').style.display = 'none';
+      html5QrCode = null;
+
       var msg = 'Unable to access camera. ';
-      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+      if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError' ||
+                  String(err).indexOf('Permission') !== -1 ||
+                  String(err).indexOf('NotAllowed') !== -1)) {
         msg = 'Camera access was denied. Please allow camera permission in your browser settings and try again, or use "Upload QR Image" instead.';
-      } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+      } else if (err && (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError' ||
+                         String(err).indexOf('Not Found') !== -1 ||
+                         String(err).indexOf('NotFoundError') !== -1)) {
         msg = 'No camera found on this device. Please use "Upload QR Image" instead.';
-      } else if (err.name === 'NotReadableError') {
+      } else if (err && (err.name === 'NotReadableError' ||
+                         String(err).indexOf('NotReadable') !== -1)) {
         msg = 'Camera is already in use by another app. Please close it and try again.';
       } else {
-        msg += err.message || 'Please try uploading a QR image instead.';
+        msg += (err && err.message) ? err.message : String(err || 'Please try uploading a QR image instead.');
       }
       showError('Camera Error', msg);
     });
 }
 
+function onScanSuccess(decodedText) {
+  var token = String(decodedText || '').trim().toUpperCase();
+  if (!token) return;
+
+  // Cooldown to prevent the same QR being submitted dozens of times per second
+  var now = Date.now();
+  if (token === lastScannedToken && (now - lastScanTime) < SAME_TOKEN_COOLDOWN_MS) {
+    return;
+  }
+  lastScannedToken = token;
+  lastScanTime = now;
+
+  stopCameraScan();
+  processScannedToken(decodedText);
+}
+
 function stopCameraScan() {
   scanning = false;
-  if (cameraStream) {
-    var tracks = cameraStream.getTracks();
-    for (var i = 0; i < tracks.length; i++) {
-      tracks[i].stop();
-    }
-    cameraStream = null;
+  if (html5QrCode) {
+    var instance = html5QrCode;
+    html5QrCode = null;
+    instance
+      .stop()
+      .then(function() {
+        instance.clear();
+      })
+      .catch(function() {
+        // Ignore — camera may already be stopped
+      });
   }
 }
 
-function startQRDetection() {
-  scanning = true;
-  scanRetryCount = 0;
-
-  var video = document.getElementById('camera-stream');
-
-  if (!scanCanvas) {
-    scanCanvas = document.createElement('canvas');
-    scanCanvasCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
-  }
-
-  function detect() {
-    if (!scanning || !cameraStream) return;
-
-    if (video.readyState === video.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
-      scanCanvas.width = video.videoWidth;
-      scanCanvas.height = video.videoHeight;
-      scanCanvasCtx.drawImage(video, 0, 0, scanCanvas.width, scanCanvas.height);
-
-      var imageData = scanCanvasCtx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
-
-      if (typeof jsQR !== 'undefined') {
-        var code = jsQR(imageData.data, imageData.width, imageData.height, {
-          inversionAttempts: 'dontInvert'
-        });
-
-        if (code && code.data) {
-          scanning = false;
-          stopCameraScan();
-          processScannedToken(code.data);
-          return;
-        }
-      }
-
-      scanRetryCount++;
-      if (scanRetryCount > maxScanRetries) {
-        // Keep trying — the scanner runs continuously until a QR is found
-        scanRetryCount = 0;
-      }
-    }
-
-    requestAnimationFrame(detect);
-  }
-
-  detect();
-}
-
-// ── QR Image Upload ──────────────────────────────────────────
+// ── QR Image Upload (html5-qrcode scanFile) ──────────────────
 
 function triggerUpload() {
   var input = document.getElementById('file-input');
@@ -155,49 +141,35 @@ function handleFileUpload(event) {
 
   showScreen('screen-loading');
 
-  var reader = new FileReader();
-  reader.onload = function(e) {
-    var img = new Image();
-    img.onload = function() {
-      var canvas = document.createElement('canvas');
-      var ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (typeof Html5Qrcode === 'undefined') {
+    showError('Scanner Not Loaded', 'The QR scanner library failed to load. Please check your internet connection and refresh the page.');
+    return;
+  }
 
-      // Scale image down if very large (for performance)
-      var maxSize = 1200;
-      var scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-      canvas.width = img.width * scale;
-      canvas.height = img.height * scale;
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  // Use a temporary element for file scanning
+  var tempId = 'temp-qr-reader';
+  var tempDiv = document.createElement('div');
+  tempDiv.id = tempId;
+  tempDiv.style.display = 'none';
+  document.body.appendChild(tempDiv);
 
-      var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  var tempScanner = new Html5Qrcode(tempId, { verbose: false });
 
-      if (typeof jsQR === 'undefined') {
-        showError('Scanner Not Loaded', 'The QR scanner library failed to load. Please check your internet connection and refresh the page.');
-        return;
-      }
-
-      var code = jsQR(imageData.data, imageData.width, imageData.height, {
-        inversionAttempts: 'attemptBoth'
-      });
-
-      if (code && code.data) {
-        processScannedToken(code.data);
-      } else {
-        showError(
-          'QR Not Found',
-          'Could not read a QR code from this image. Please make sure the image is clear and the QR code is fully visible, then try again.'
-        );
-      }
-    };
-    img.onerror = function() {
-      showError('Invalid Image', 'Could not load this image file. Please try a different image.');
-    };
-    img.src = e.target.result;
-  };
-  reader.onerror = function() {
-    showError('File Error', 'Could not read this file. Please try again.');
-  };
-  reader.readAsDataURL(file);
+  tempScanner
+    .scanFile(file, true)
+    .then(function(decodedText) {
+      tempScanner.clear();
+      document.body.removeChild(tempDiv);
+      processScannedToken(decodedText);
+    })
+    .catch(function(err) {
+      try { tempScanner.clear(); } catch (e) {}
+      if (document.body.contains(tempDiv)) document.body.removeChild(tempDiv);
+      showError(
+        'QR Not Found',
+        'Could not read a QR code from this image. Please make sure the image is clear and the QR code is fully visible, then try again.'
+      );
+    });
 }
 
 // ── Token Processing ─────────────────────────────────────────
@@ -538,7 +510,7 @@ window.addEventListener('beforeunload', function() {
 
 // Handle visibility change — stop camera when tab is hidden
 document.addEventListener('visibilitychange', function() {
-  if (document.hidden && cameraStream) {
+  if (document.hidden && html5QrCode) {
     stopCameraScan();
     var scanScreen = document.getElementById('screen-scan');
     if (scanScreen.classList.contains('active')) {

@@ -74,18 +74,7 @@
       </div>
 
       <div class="scan-viewfinder-wrapper">
-        <div id="scan-viewfinder" class="scan-viewfinder">
-          <video id="camera-stream" playsinline autoplay muted></video>
-          <div class="scan-overlay">
-            <div class="scan-frame">
-              <div class="scan-corner scan-corner-tl"></div>
-              <div class="scan-corner scan-corner-tr"></div>
-              <div class="scan-corner scan-corner-bl"></div>
-              <div class="scan-corner scan-corner-br"></div>
-            </div>
-            <div class="scan-line"></div>
-          </div>
-        </div>
+        <div id="qr-reader" class="scan-viewfinder"></div>
         <div id="scan-loading" class="scan-loading" style="display:none">
           <div class="spinner"></div>
           <p>Starting camera...</p>
@@ -187,9 +176,9 @@
   <div id="toast" class="toast"></div>
 
   <!-- ═══════════════════════════════════════════════════════════
-       QR SCANNER LIBRARY (loaded from CDN)
+       QR SCANNER LIBRARY (html5-qrcode — same library used by existing SGMS)
        ═══════════════════════════════════════════════════════════ -->
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.2/dist/jsQR.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
