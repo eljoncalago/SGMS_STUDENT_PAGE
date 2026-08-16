@@ -5,7 +5,7 @@
 // ── CONFIGURATION ─────────────────────────────────────────────
 // PASTE your deployed Apps Script Web App URL here.
 // You get this URL after deploying the Apps Script backend (see README).
-var API_URL = 'https://script.google.com/macros/s/AKfycbyn9T3pVrC-I_QbObizVSH_BH6ObSBJcbxEYhmUmH9SPNq3JHOGGZa3n8LseS85oWXk/exec';
+var API_URL = 'https://script.google.com/macros/s/AKfycbynwJWQOQ05-L_NcPtOW1IdmOPMx2dMEMBOF_BiOUjqacm9AvKx1jz_iqH3f-dNTAcK/exec';
 
 // ── State ────────────────────────────────────────────────────
 var html5QrCode = null;
@@ -333,6 +333,9 @@ function renderDashboard(data) {
   // Cumulative stages
   renderStages(grades.cumulativeStages || []);
 
+  // Pass/fail guidance banner ("please see your teacher" etc.)
+  renderStatusBanner(grades);
+
   // Grades list
   renderGrades(grades.termGrades || []);
 
@@ -430,6 +433,57 @@ function renderStages(stages) {
   }
 
   container.innerHTML = html;
+}
+
+// ── Pass/Fail Guidance Banner ──────────────────────────────────
+
+function renderStatusBanner(grades) {
+  var banner = document.getElementById('status-banner');
+  if (!banner) return;
+
+  var stages = grades.cumulativeStages || [];
+  var failedStages = [];
+  for (var i = 0; i < stages.length; i++) {
+    if (!stages[i].passed) failedStages.push(stages[i].name);
+  }
+
+  var isFailing = !grades.overallPassed || failedStages.length > 0;
+
+  if (isFailing) {
+    var reason;
+    if (!grades.overallPassed && failedStages.length > 0) {
+      reason = 'Your overall grade and ' + (failedStages.length === 1 ? failedStages[0] : failedStages.join(', ')) + ' are below the passing score.';
+    } else if (!grades.overallPassed) {
+      reason = 'Your overall grade is currently below the passing score.';
+    } else {
+      reason = (failedStages.length === 1 ? failedStages[0] + ' is' : failedStages.join(', ') + ' are') + ' currently below the passing score.';
+    }
+
+    banner.className = 'status-banner status-banner-warning';
+    banner.innerHTML =
+      '<div class="status-banner-icon">' +
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>' +
+      '<line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>' +
+      '</svg></div>' +
+      '<div class="status-banner-text">' +
+      '<div class="status-banner-title">Please contact your teacher</div>' +
+      '<div class="status-banner-message">' + escapeHtml(reason) + ' Reach out to your teacher for guidance and support.</div>' +
+      '</div>';
+    banner.style.display = 'flex';
+  } else {
+    banner.className = 'status-banner status-banner-success';
+    banner.innerHTML =
+      '<div class="status-banner-icon">' +
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>' +
+      '</svg></div>' +
+      '<div class="status-banner-text">' +
+      '<div class="status-banner-title">You\'re passing so far</div>' +
+      '<div class="status-banner-message">Keep it up! If you have any questions about your grades, your teacher is always happy to help.</div>' +
+      '</div>';
+    banner.style.display = 'flex';
+  }
 }
 
 function renderActivities(activities) {

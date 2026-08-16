@@ -609,6 +609,74 @@ button {
   color: var(--error-700);
 }
 
+/* Pass/Fail Guidance Banner */
+.status-banner {
+  display: none;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--sp-5);
+  border: 1px solid transparent;
+}
+
+.status-banner-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.status-banner-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.status-banner-message {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.status-banner-warning {
+  background: var(--warning-50);
+  border-color: var(--warning-100);
+}
+
+.status-banner-warning .status-banner-icon {
+  background: var(--warning-100);
+  color: var(--warning-700);
+}
+
+.status-banner-warning .status-banner-title {
+  color: var(--warning-700);
+}
+
+.status-banner-warning .status-banner-message {
+  color: var(--neutral-700);
+}
+
+.status-banner-success {
+  background: var(--success-50);
+  border-color: var(--success-100);
+}
+
+.status-banner-success .status-banner-icon {
+  background: var(--success-100);
+  color: var(--success-700);
+}
+
+.status-banner-success .status-banner-title {
+  color: var(--success-700);
+}
+
+.status-banner-success .status-banner-message {
+  color: var(--neutral-700);
+}
+
 /* Cumulative Stages Card */
 .stages-card {
   background: var(--surface);
