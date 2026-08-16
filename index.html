@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1e293b">
+  <title>Student Grade Portal</title>
+  <meta name="description" content="Scan your student QR code to view your grades and activities.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       SCREEN 1 — WELCOME
+       ═══════════════════════════════════════════════════════════ -->
+  <div id="screen-welcome" class="screen active">
+    <div class="welcome-container">
+      <div class="logo-wrapper">
+        <div class="logo-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <path d="M14 14h7v7h-7z"/>
+          </svg>
+        </div>
+      </div>
+      <h1 class="welcome-title">Student Grade Portal</h1>
+      <p class="welcome-subtitle">Scan your student QR code to view your grades and activities.</p>
+
+      <div class="welcome-actions">
+        <button id="btn-scan" class="btn btn-primary" onclick="startCameraScan()">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+          Scan QR Code
+        </button>
+        <button id="btn-upload" class="btn btn-secondary" onclick="triggerUpload()">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Upload QR Image
+        </button>
+      </div>
+
+      <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handleFileUpload(event)">
+
+      <div class="welcome-footer">
+        <p>Read-only student portal. Your data is never modified.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       SCREEN 2 — SCANNING
+       ═══════════════════════════════════════════════════════════ -->
+  <div id="screen-scan" class="screen">
+    <div class="scan-container">
+      <div class="scan-header">
+        <button class="btn-icon" onclick="stopCameraScan()" aria-label="Back">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"/>
+            <polyline points="12 19 5 12 12 5"/>
+          </svg>
+        </button>
+        <h2 class="scan-title">Scan QR Code</h2>
+        <div style="width:24px"></div>
+      </div>
+
+      <div class="scan-viewfinder-wrapper">
+        <div id="scan-viewfinder" class="scan-viewfinder">
+          <video id="camera-stream" playsinline autoplay muted></video>
+          <div class="scan-overlay">
+            <div class="scan-frame">
+              <div class="scan-corner scan-corner-tl"></div>
+              <div class="scan-corner scan-corner-tr"></div>
+              <div class="scan-corner scan-corner-bl"></div>
+              <div class="scan-corner scan-corner-br"></div>
+            </div>
+            <div class="scan-line"></div>
+          </div>
+        </div>
+        <div id="scan-loading" class="scan-loading" style="display:none">
+          <div class="spinner"></div>
+          <p>Starting camera...</p>
+        </div>
+      </div>
+
+      <p class="scan-hint">Point your camera at your student QR code.</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       SCREEN 3 — LOADING
+       ═══════════════════════════════════════════════════════════ -->
+  <div id="screen-loading" class="screen">
+    <div class="loading-container">
+      <div class="loading-card">
+        <div class="spinner spinner-large"></div>
+        <h2 class="loading-title">Finding your record...</h2>
+        <p class="loading-subtitle">Looking up your student information.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       SCREEN 4 — STUDENT DASHBOARD
+       ═══════════════════════════════════════════════════════════ -->
+  <div id="screen-dashboard" class="screen">
+    <div class="dashboard-container">
+      <div class="dashboard-header">
+        <button class="btn-icon btn-icon-light" onclick="resetToWelcome()" aria-label="Back">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"/>
+            <polyline points="12 19 5 12 12 5"/>
+          </svg>
+        </button>
+        <div class="dashboard-header-spacer"></div>
+      </div>
+
+      <div class="student-card">
+        <div class="student-avatar" id="student-avatar"></div>
+        <div class="student-info">
+          <h2 id="student-name" class="student-name"></h2>
+          <p id="student-id" class="student-id"></p>
+          <div id="student-meta" class="student-meta"></div>
+        </div>
+      </div>
+
+      <div id="overall-grade-card" class="overall-grade-card">
+        <div class="overall-grade-left">
+          <span class="overall-grade-label">Overall Grade</span>
+          <div class="overall-grade-value-row">
+            <span id="overall-grade-value" class="overall-grade-value"></span>
+            <span id="overall-grade-percent" class="overall-grade-percent"></span>
+          </div>
+        </div>
+        <div id="overall-grade-badge" class="overall-grade-badge"></div>
+      </div>
+
+      <div class="section-tabs">
+        <button id="tab-grades" class="section-tab active" onclick="switchTab('grades')">Grades</button>
+        <button id="tab-activities" class="section-tab" onclick="switchTab('activities')">Activities</button>
+      </div>
+
+      <div id="tab-content-grades" class="tab-content active">
+        <div id="grades-list" class="grades-list"></div>
+      </div>
+
+      <div id="tab-content-activities" class="tab-content">
+        <div id="activities-list" class="activities-list"></div>
+      </div>
+
+      <div class="dashboard-footer">
+        <p>Read-only view. For questions about your grades, please contact your teacher.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       ERROR OVERLAY
+       ═══════════════════════════════════════════════════════════ -->
+  <div id="error-overlay" class="error-overlay">
+    <div class="error-card">
+      <div class="error-icon">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+      <h2 id="error-title" class="error-title">Something went wrong</h2>
+      <p id="error-message" class="error-message"></p>
+      <button class="btn btn-primary" onclick="dismissError()">OK</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       TOAST NOTIFICATION
+       ═══════════════════════════════════════════════════════════ -->
+  <div id="toast" class="toast"></div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       QR SCANNER LIBRARY (loaded from CDN)
+       ═══════════════════════════════════════════════════════════ -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.2/dist/jsQR.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
