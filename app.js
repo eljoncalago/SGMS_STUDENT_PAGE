@@ -291,12 +291,23 @@ function renderDashboard(data) {
   var student = data.student;
   var grades = data.grades;
   var activities = data.activities;
+  var qrToken = data.qrToken || '';
 
   // Student card
   var initials = getInitials(student.englishName || student.thaiName || '?');
   document.getElementById('student-avatar').textContent = initials;
   document.getElementById('student-name').textContent = student.englishName || student.thaiName || 'Unknown Student';
+  document.getElementById('student-thai-name').textContent = student.thaiName || '';
   document.getElementById('student-id').textContent = 'ID: ' + student.studentId;
+
+  // QR code image (same as what was scanned)
+  var qrImg = document.getElementById('student-qr');
+  if (qrToken) {
+    qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' + encodeURIComponent(qrToken);
+    qrImg.style.display = 'block';
+  } else {
+    qrImg.style.display = 'none';
+  }
 
   // Meta chips
   var metaHtml = '';
@@ -318,6 +329,9 @@ function renderDashboard(data) {
     badge.textContent = 'FAILED';
     badge.className = 'overall-grade-badge badge-fail';
   }
+
+  // Cumulative stages
+  renderStages(grades.cumulativeStages || []);
 
   // Grades list
   renderGrades(grades.termGrades || []);
@@ -354,7 +368,11 @@ function renderGrades(termGrades) {
         html += '<div class="grade-activity-row">';
         html += '  <div class="grade-activity-name">' + escapeHtml(act.activityName) + '</div>';
         if (act.hasScore) {
-          html += '  <div class="grade-activity-score">' + act.rawScore + ' / ' + act.maxScore + '</div>';
+          if (act.rawScore === 0) {
+            html += '  <div class="grade-activity-score zero-score">X (0 / ' + act.maxScore + ')</div>';
+          } else {
+            html += '  <div class="grade-activity-score">' + act.rawScore + ' / ' + act.maxScore + '</div>';
+          }
         } else {
           html += '  <div class="grade-activity-score no-score">Not scored</div>';
         }
@@ -382,6 +400,38 @@ function toggleGradeTerm(index) {
   }
 }
 
+function renderStages(stages) {
+  var container = document.getElementById('stages-list');
+  var card = document.getElementById('stages-card');
+
+  if (!stages || stages.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+
+  card.style.display = 'block';
+
+  var html = '';
+  for (var i = 0; i < stages.length; i++) {
+    var stage = stages[i];
+    html += '<div class="stage-row">';
+    html += '  <div class="stage-label">';
+    html += '    <div class="stage-name">' + escapeHtml(stage.name) + '</div>';
+    html += '    <div class="stage-sublabel">' + escapeHtml(stage.label) + '</div>';
+    html += '  </div>';
+    html += '  <div class="stage-right">';
+    html += '    <div class="stage-score">' + stage.cumulativeScore.toFixed(1) + '</div>';
+    html += '    <div class="stage-passing">Pass: ' + stage.passingScore + '</div>';
+    var badgeClass = stage.passed ? 'stage-badge pass' : 'stage-badge fail';
+    var badgeText = stage.passed ? 'PASS' : 'FAIL';
+    html += '    <span class="' + badgeClass + '">' + badgeText + '</span>';
+    html += '  </div>';
+    html += '</div>';
+  }
+
+  container.innerHTML = html;
+}
+
 function renderActivities(activities) {
   var container = document.getElementById('activities-list');
 
@@ -394,11 +444,14 @@ function renderActivities(activities) {
   for (var i = 0; i < activities.length; i++) {
     var act = activities[i];
     var hasScore = act.hasScore;
-    var iconClass = hasScore ? 'activity-icon has-score' : 'activity-icon no-score';
+    var isZero = hasScore && act.rawScore === 0;
+    var iconClass = isZero ? 'activity-icon no-score' : (hasScore ? 'activity-icon has-score' : 'activity-icon no-score');
 
     html += '<div class="activity-card">';
     html += '  <div class="' + iconClass + '">';
-    if (hasScore) {
+    if (isZero) {
+      html += '    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+    } else if (hasScore) {
       html += '    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
     } else {
       html += '    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
@@ -409,7 +462,10 @@ function renderActivities(activities) {
     html += '    <div class="activity-type">' + escapeHtml(act.activityType || 'General') + '</div>';
     html += '  </div>';
     html += '  <div class="activity-score-display">';
-    if (hasScore) {
+    if (isZero) {
+      html += '    <div class="activity-score-zero">X</div>';
+      html += '    <div class="activity-score-max">/ ' + act.maxScore + '</div>';
+    } else if (hasScore) {
       html += '    <div class="activity-score-value">' + act.rawScore + '</div>';
       html += '    <div class="activity-score-max">/ ' + act.maxScore + '</div>';
     } else {
@@ -466,6 +522,82 @@ function showToast(message) {
   setTimeout(function() {
     toast.classList.remove('show');
   }, 3000);
+}
+
+// ── Download as JPEG ─────────────────────────────────────────
+
+function downloadAsImage() {
+  var area = document.getElementById('download-area');
+  if (!area) return;
+
+  showToast('Preparing image...');
+
+  if (typeof html2canvas === 'undefined') {
+    var script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+    script.onload = function() { doDownload(area); };
+    script.onerror = function() {
+      showError('Download Failed', 'Could not load the image capture library. Please check your internet connection and try again.');
+    };
+    document.head.appendChild(script);
+  } else {
+    doDownload(area);
+  }
+}
+
+function doDownload(targetElement) {
+  var studentName = document.getElementById('student-name').textContent || 'student';
+  var fileName = 'grades-' + studentName.replace(/[^a-zA-Z0-9]/g, '_') + '.jpg';
+
+  // Temporarily show both tab contents so they appear in the image
+  var gradesTab = document.getElementById('tab-content-grades');
+  var activitiesTab = document.getElementById('tab-content-activities');
+  var gradesTabWasActive = gradesTab.classList.contains('active');
+  var activitiesTabWasActive = activitiesTab.classList.contains('active');
+
+  if (!gradesTabWasActive) gradesTab.classList.add('active');
+  if (!activitiesTabWasActive) activitiesTab.classList.add('active');
+
+  // Wait for QR image to load if present
+  var qrImg = document.getElementById('student-qr');
+  var qrPromise = Promise.resolve();
+  if (qrImg && qrImg.src && !qrImg.complete) {
+    qrPromise = new Promise(function(resolve) {
+      qrImg.onload = resolve;
+      qrImg.onerror = resolve;
+      setTimeout(resolve, 3000);
+    });
+  }
+
+  qrPromise.then(function() {
+    return html2canvas(targetElement, {
+      scale: 2,
+      backgroundColor: '#f8fafc',
+      useCORS: true,
+      allowTaint: true,
+      logging: false
+    });
+  })
+    .then(function(canvas) {
+      // Restore tab states
+      if (!gradesTabWasActive) gradesTab.classList.remove('active');
+      if (!activitiesTabWasActive) activitiesTab.classList.remove('active');
+
+      var dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+      var link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showToast('Image saved');
+    })
+    .catch(function(err) {
+      if (!gradesTabWasActive) gradesTab.classList.remove('active');
+      if (!activitiesTabWasActive) activitiesTab.classList.remove('active');
+      showError('Download Failed', 'Could not capture the image. ' + (err.message || 'Please try again.'));
+    });
 }
 
 // ── Utilities ────────────────────────────────────────────────

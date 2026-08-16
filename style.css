@@ -459,14 +459,17 @@ button {
 
 /* Student Card */
 .student-card {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-4);
   padding: var(--sp-5);
   background: linear-gradient(135deg, var(--primary-600), var(--primary-800));
   border-radius: var(--radius-lg);
   box-shadow: 0 8px 24px rgba(37, 99, 235, 0.2);
   margin-bottom: var(--sp-4);
+}
+
+.student-card-main {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
 }
 
 .student-avatar {
@@ -498,10 +501,32 @@ button {
   text-overflow: ellipsis;
 }
 
-.student-id {
+.student-thai-name {
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.85);
   margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.student-id {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+  margin-top: 4px;
+}
+
+.student-qr-wrapper {
+  flex-shrink: 0;
+}
+
+.student-qr {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-sm);
+  background: white;
+  padding: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
 .student-meta {
@@ -580,6 +605,93 @@ button {
 }
 
 .badge-fail {
+  background: var(--error-100);
+  color: var(--error-700);
+}
+
+/* Cumulative Stages Card */
+.stages-card {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  margin-bottom: var(--sp-5);
+  overflow: hidden;
+}
+
+.stages-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--neutral-700);
+  padding: var(--sp-4) var(--sp-5) var(--sp-2);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.stages-list {
+  padding: 0 var(--sp-5) var(--sp-4);
+}
+
+.stage-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--neutral-100);
+}
+
+.stage-row:last-child {
+  border-bottom: none;
+}
+
+.stage-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stage-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--neutral-800);
+}
+
+.stage-sublabel {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.stage-right {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.stage-score {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--neutral-900);
+}
+
+.stage-passing {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.stage-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+
+.stage-badge.pass {
+  background: var(--success-100);
+  color: var(--success-700);
+}
+
+.stage-badge.fail {
   background: var(--error-100);
   color: var(--error-700);
 }
@@ -723,6 +835,11 @@ button {
   font-style: italic;
 }
 
+.grade-activity-score.zero-score {
+  color: var(--error-600);
+  font-weight: 600;
+}
+
 /* Activities list */
 .activity-card {
   display: flex;
@@ -805,6 +922,12 @@ button {
   font-style: italic;
 }
 
+.activity-score-zero {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--error-600);
+}
+
 /* Empty state */
 .empty-state {
   text-align: center;
@@ -847,6 +970,42 @@ button {
   font-size: 12px;
   color: var(--neutral-400);
   line-height: 1.6;
+}
+
+/* Download Button */
+/* Download area wrapper — ensures clean capture */
+.download-area {
+  padding: var(--sp-2);
+  border-radius: var(--radius-lg);
+}
+
+/* Download Button */
+.btn-download {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: var(--sp-4) var(--sp-6);
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  font-weight: 600;
+  width: 100%;
+  max-width: 280px;
+  min-height: 48px;
+  margin: var(--sp-6) auto 0;
+  background: var(--neutral-800);
+  color: white;
+  transition: all var(--dur) var(--ease);
+  box-shadow: 0 4px 14px rgba(30, 41, 59, 0.2);
+}
+
+.btn-download:hover {
+  background: var(--neutral-900);
+  box-shadow: 0 6px 20px rgba(30, 41, 59, 0.3);
+}
+
+.btn-download:active {
+  transform: scale(0.97);
 }
 
 /* ═══════════════════════════════════════════════════════════════

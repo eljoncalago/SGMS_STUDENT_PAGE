@@ -113,42 +113,64 @@
         <div class="dashboard-header-spacer"></div>
       </div>
 
-      <div class="student-card">
-        <div class="student-avatar" id="student-avatar"></div>
-        <div class="student-info">
-          <h2 id="student-name" class="student-name"></h2>
-          <p id="student-id" class="student-id"></p>
-          <div id="student-meta" class="student-meta"></div>
-        </div>
-      </div>
-
-      <div id="overall-grade-card" class="overall-grade-card">
-        <div class="overall-grade-left">
-          <span class="overall-grade-label">Overall Grade</span>
-          <div class="overall-grade-value-row">
-            <span id="overall-grade-value" class="overall-grade-value"></span>
-            <span id="overall-grade-percent" class="overall-grade-percent"></span>
+      <div id="download-area" class="download-area">
+        <div class="student-card">
+          <div class="student-card-main">
+            <div class="student-avatar" id="student-avatar"></div>
+            <div class="student-info">
+              <h2 id="student-name" class="student-name"></h2>
+              <p id="student-thai-name" class="student-thai-name"></p>
+              <p id="student-id" class="student-id"></p>
+              <div id="student-meta" class="student-meta"></div>
+            </div>
+            <div class="student-qr-wrapper">
+              <img id="student-qr" class="student-qr" alt="Student QR Code" crossorigin="anonymous">
+            </div>
           </div>
         </div>
-        <div id="overall-grade-badge" class="overall-grade-badge"></div>
+
+        <div id="stages-card" class="stages-card">
+          <h3 class="stages-title">Cumulative Stage Scores</h3>
+          <div id="stages-list" class="stages-list"></div>
+        </div>
+
+        <div id="overall-grade-card" class="overall-grade-card">
+          <div class="overall-grade-left">
+            <span class="overall-grade-label">Overall Grade</span>
+            <div class="overall-grade-value-row">
+              <span id="overall-grade-value" class="overall-grade-value"></span>
+              <span id="overall-grade-percent" class="overall-grade-percent"></span>
+            </div>
+          </div>
+          <div id="overall-grade-badge" class="overall-grade-badge"></div>
+        </div>
+
+        <div class="section-tabs">
+          <button id="tab-grades" class="section-tab active" onclick="switchTab('grades')">Grades</button>
+          <button id="tab-activities" class="section-tab" onclick="switchTab('activities')">Activities</button>
+        </div>
+
+        <div id="tab-content-grades" class="tab-content active">
+          <div id="grades-list" class="grades-list"></div>
+        </div>
+
+        <div id="tab-content-activities" class="tab-content">
+          <div id="activities-list" class="activities-list"></div>
+        </div>
+
+        <div class="dashboard-footer">
+          <p>Read-only view. For questions about your grades, please contact your teacher.</p>
+        </div>
       </div>
 
-      <div class="section-tabs">
-        <button id="tab-grades" class="section-tab active" onclick="switchTab('grades')">Grades</button>
-        <button id="tab-activities" class="section-tab" onclick="switchTab('activities')">Activities</button>
-      </div>
-
-      <div id="tab-content-grades" class="tab-content active">
-        <div id="grades-list" class="grades-list"></div>
-      </div>
-
-      <div id="tab-content-activities" class="tab-content">
-        <div id="activities-list" class="activities-list"></div>
-      </div>
-
-      <div class="dashboard-footer">
-        <p>Read-only view. For questions about your grades, please contact your teacher.</p>
-      </div>
+      <button id="btn-download" class="btn btn-download" onclick="downloadAsImage()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Save as Image
+      </button>
     </div>
   </div>
 
