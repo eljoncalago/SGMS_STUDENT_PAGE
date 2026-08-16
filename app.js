@@ -5,7 +5,7 @@
 // ── CONFIGURATION ─────────────────────────────────────────────
 // PASTE your deployed Apps Script Web App URL here.
 // You get this URL after deploying the Apps Script backend (see README).
-var API_URL = 'https://script.google.com/macros/s/AKfycbynwJWQOQ05-L_NcPtOW1IdmOPMx2dMEMBOF_BiOUjqacm9AvKx1jz_iqH3f-dNTAcK/exec';
+var API_URL = 'https://script.google.com/macros/s/AKfycbzubV4MscoJjI2BkJPRLn9YdSQHK1UtTSqoS-R3LzCwYrhOTBbmbZ2BzXiXwJPouFYo/exec';
 
 // ── State ────────────────────────────────────────────────────
 var html5QrCode = null;
@@ -330,9 +330,6 @@ function renderDashboard(data) {
     badge.className = 'overall-grade-badge badge-fail';
   }
 
-  // Cumulative stages
-  renderStages(grades.cumulativeStages || []);
-
   // Pass/fail guidance banner ("please see your teacher" etc.)
   renderStatusBanner(grades);
 
@@ -360,6 +357,14 @@ function renderGrades(termGrades) {
     html += '  <div class="grade-term-right">';
     html += '    <span class="grade-term-weight">Weight: ' + escapeHtml(String(term.weight)) + '%</span>';
     html += '    <span class="grade-term-score">' + term.rawPercentage.toFixed(1) + '%</span>';
+    if (term.cumulativeStage) {
+      var cs = term.cumulativeStage;
+      var csClass = cs.passed ? 'grade-term-cumulative pass' : 'grade-term-cumulative fail';
+      html += '    <span class="' + csClass + '" title="' + escapeHtml(cs.label) + '">';
+      html += '      <span class="grade-term-cumulative-label">' + escapeHtml(cs.name) + ' Cumulative</span>';
+      html += '      ' + cs.cumulativeScore.toFixed(1) + '% (Pass: ' + cs.passingScore + '%) — ' + (cs.passed ? 'PASS' : 'FAIL');
+      html += '    </span>';
+    }
     html += '    <svg class="grade-term-chevron" id="chevron-' + i + '" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
     html += '  </div>';
     html += '</div>';
@@ -401,38 +406,6 @@ function toggleGradeTerm(index) {
     body.classList.add('expanded');
     chevron.classList.add('expanded');
   }
-}
-
-function renderStages(stages) {
-  var container = document.getElementById('stages-list');
-  var card = document.getElementById('stages-card');
-
-  if (!stages || stages.length === 0) {
-    card.style.display = 'none';
-    return;
-  }
-
-  card.style.display = 'block';
-
-  var html = '';
-  for (var i = 0; i < stages.length; i++) {
-    var stage = stages[i];
-    html += '<div class="stage-row">';
-    html += '  <div class="stage-label">';
-    html += '    <div class="stage-name">' + escapeHtml(stage.name) + '</div>';
-    html += '    <div class="stage-sublabel">' + escapeHtml(stage.label) + '</div>';
-    html += '  </div>';
-    html += '  <div class="stage-right">';
-    html += '    <div class="stage-score">' + stage.cumulativeScore.toFixed(1) + '</div>';
-    html += '    <div class="stage-passing">Pass: ' + stage.passingScore + '</div>';
-    var badgeClass = stage.passed ? 'stage-badge pass' : 'stage-badge fail';
-    var badgeText = stage.passed ? 'PASS' : 'FAIL';
-    html += '    <span class="' + badgeClass + '">' + badgeText + '</span>';
-    html += '  </div>';
-    html += '</div>';
-  }
-
-  container.innerHTML = html;
 }
 
 // ── Pass/Fail Guidance Banner ──────────────────────────────────

@@ -833,6 +833,36 @@ button {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.grade-term-cumulative {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+
+.grade-term-cumulative.pass {
+  background: var(--success-100);
+  color: var(--success-700);
+}
+
+.grade-term-cumulative.fail {
+  background: var(--error-100);
+  color: var(--error-700);
+}
+
+.grade-term-cumulative-label {
+  display: block;
+  font-size: 9px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  opacity: 0.75;
+  margin-top: 1px;
 }
 
 .grade-term-score {
